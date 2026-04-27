@@ -1,0 +1,27 @@
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build",
+    "esModuleInterop": true
+  },
+  "include": [
+    "ace.js",
+    "adonisrc.ts",
+    "vite.config.ts",
+    "tests/**/*",
+    "app/**/*",
+    "bin/**/*",
+    "config/**/*",
+    "start/**/*",
+    "providers/**/*",
+    "database/**/*",
+    "resources/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "build",
+    "tmp",
+    "inertia"
+  ]
+}

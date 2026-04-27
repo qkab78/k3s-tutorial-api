@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply min-h-screen bg-slate-950 text-slate-100 antialiased;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  a {
+    @apply text-violet-300 hover:text-violet-200;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-md bg-violet-500 px-4 py-2 font-medium text-white shadow-sm transition hover:bg-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-300 disabled:opacity-50;
+  }
+
+  .card {
+    @apply rounded-xl border border-slate-800 bg-slate-900/60 p-4 shadow-sm backdrop-blur;
+  }
+
+  .timeline-line {
+    @apply absolute left-4 top-0 h-full w-px bg-gradient-to-b from-violet-500/70 via-violet-500/30 to-transparent;
+  }
+}

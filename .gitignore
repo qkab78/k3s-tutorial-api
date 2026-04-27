@@ -1,0 +1,11 @@
+node_modules
+build
+coverage
+.DS_Store
+.env
+.env.local
+.env.*.local
+tmp/
+public/assets
+.adonisjs
+*.log
