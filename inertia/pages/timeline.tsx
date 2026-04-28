@@ -35,6 +35,8 @@ interface SeriesTimeline {
 
 interface Props {
   id: number
+  timeline: SeriesTimeline | null
+  error: string | null
 }
 
 async function fetchTimeline(id: number): Promise<SeriesTimeline> {
@@ -54,11 +56,14 @@ function formatDate(value: string | null): string | null {
   })
 }
 
-export default function TimelinePage({ id }: Props) {
+export default function TimelinePage({ id, timeline: initialTimeline, error: serverError }: Props) {
   const { data: timeline, isLoading, error } = useQuery({
     queryKey: ['timeline', id],
     queryFn: () => fetchTimeline(id),
+    initialData: initialTimeline ?? undefined,
   })
+
+  const displayError = error ? (error as Error).message : serverError
 
   if (isLoading) {
     return (
@@ -75,7 +80,7 @@ export default function TimelinePage({ id }: Props) {
     )
   }
 
-  if (error || !timeline) {
+  if (displayError || !timeline) {
     return (
       <Layout>
         <Head title="Chronologie indisponible" />
@@ -83,7 +88,7 @@ export default function TimelinePage({ id }: Props) {
           ← Retour a la recherche
         </Link>
         <div className="card mt-4 border-red-500/50 bg-red-500/10 text-red-200">
-          {(error as Error)?.message ?? 'Impossible de charger la chronologie.'}
+          {displayError ?? 'Impossible de charger la chronologie.'}
         </div>
       </Layout>
     )

@@ -43,6 +43,18 @@ interface JikanImageSet {
   webp?: { image_url?: string; large_image_url?: string }
 }
 
+interface JikanRelationEntry {
+  mal_id: number
+  type: string
+  name: string
+  url?: string
+}
+
+interface JikanRelationGroup {
+  relation: string
+  entry: JikanRelationEntry[]
+}
+
 interface JikanManga {
   mal_id: number
   url?: string
@@ -59,10 +71,12 @@ interface JikanManga {
     to?: string | null
     prop?: { from?: { year?: number | null } }
   }
-  relations?: Array<{
-    relation: string
-    entry: Array<{ mal_id: number; type: string; name: string; url?: string }>
-  }>
+  relations?: JikanRelationGroup[]
+}
+
+interface EligibleRelation {
+  relation: string
+  entry: JikanRelationEntry
 }
 
 const DEFAULT_BASE_URL = 'https://api.jikan.moe/v4'
@@ -165,10 +179,7 @@ export default class JikanService {
     }
   }
 
-  private eligibleRelations(node: JikanManga): Array<{
-    relation: string
-    entry: { mal_id: number; type: string; name: string; url?: string }
-  }> {
+  private eligibleRelations(node: JikanManga): EligibleRelation[] {
     if (!node.relations) return []
     const allowedRelations = new Set([
       'Prequel',
@@ -186,18 +197,15 @@ export default class JikanService {
       'Other',
     ])
 
-    const out: Array<{
-      relation: string
-      entry: { mal_id: number; type: string; name: string; url?: string }
-    }> = []
+    const relations: EligibleRelation[] = []
     for (const group of node.relations) {
       if (!allowedRelations.has(group.relation)) continue
       for (const entry of group.entry) {
         if (entry.type !== 'manga') continue
-        out.push({ relation: group.relation, entry })
+        relations.push({ relation: group.relation, entry })
       }
     }
-    return out
+    return relations
   }
 
   private toSearchResult(entry: JikanManga): SearchResult {

@@ -10,7 +10,17 @@ export default class ComicsController {
    */
   async search({ request, inertia }: HttpContext) {
     const query = (request.input('q') ?? '').toString().trim()
-    return inertia.render('search', { query })
+    if (!query) {
+      return inertia.render('search', { query, results: [], error: null })
+    }
+
+    const service = new JikanService()
+    try {
+      const results = await service.search(query)
+      return inertia.render('search', { query, results, error: null })
+    } catch (error) {
+      return inertia.render('search', { query, results: [], error: (error as Error).message })
+    }
   }
 
   /**
@@ -21,7 +31,14 @@ export default class ComicsController {
     if (!Number.isFinite(id) || id <= 0) {
       return response.badRequest({ error: 'Invalid series id' })
     }
-    return inertia.render('timeline', { id })
+
+    const service = new JikanService()
+    try {
+      const timeline = await service.getTimeline(id)
+      return inertia.render('timeline', { id, timeline, error: null })
+    } catch (error) {
+      return inertia.render('timeline', { id, timeline: null, error: (error as Error).message })
+    }
   }
 
   /**

@@ -15,6 +15,8 @@ interface SearchResult {
 
 interface Props {
   query: string
+  results: SearchResult[]
+  error: string | null
 }
 
 async function fetchSearch(query: string): Promise<SearchResult[]> {
@@ -24,14 +26,17 @@ async function fetchSearch(query: string): Promise<SearchResult[]> {
   return data.results
 }
 
-export default function SearchPage({ query }: Props) {
+export default function SearchPage({ query, results: initialResults, error: serverError }: Props) {
   const [value, setValue] = useState(query)
 
   const { data: results = [], isLoading, error } = useQuery({
     queryKey: ['search', query],
     queryFn: () => fetchSearch(query),
+    initialData: initialResults.length > 0 ? initialResults : undefined,
     enabled: !!query,
   })
+
+  const displayError = error ? (error as Error).message : serverError
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -55,9 +60,9 @@ export default function SearchPage({ query }: Props) {
         </button>
       </form>
 
-      {error && (
+      {displayError && (
         <div className="mb-6 rounded-md border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-200">
-          {(error as Error).message}
+          {displayError}
         </div>
       )}
 
@@ -74,7 +79,7 @@ export default function SearchPage({ query }: Props) {
         </p>
       )}
 
-      {query && results.length === 0 && !isLoading && !error && (
+      {query && results.length === 0 && !isLoading && !displayError && (
         <p className="text-slate-400">
           Aucun resultat pour <span className="text-white">{query}</span>.
         </p>
