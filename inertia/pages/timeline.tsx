@@ -2,6 +2,8 @@ import { Head, Link } from '@inertiajs/react'
 import { useQuery } from '@tanstack/react-query'
 import Layout from '../components/layout'
 
+type Source = 'manga' | 'comics'
+
 interface TimelineEntry {
   id: number
   title: string
@@ -35,12 +37,13 @@ interface SeriesTimeline {
 
 interface Props {
   id: number
+  source: Source
   timeline: SeriesTimeline | null
   error: string | null
 }
 
-async function fetchTimeline(id: number): Promise<SeriesTimeline> {
-  const res = await fetch(`/api/series/${id}/timeline`)
+async function fetchTimeline(id: number, source: Source): Promise<SeriesTimeline> {
+  const res = await fetch(`/api/series/${id}/timeline?source=${source}`)
   if (!res.ok) throw new Error('Impossible de charger la chronologie.')
   const data = await res.json()
   return data.timeline
@@ -56,11 +59,12 @@ function formatDate(value: string | null): string | null {
   })
 }
 
-export default function TimelinePage({ id, timeline: initialTimeline, error: serverError }: Props) {
+export default function TimelinePage({ id, source, timeline: initialTimeline, error: serverError }: Props) {
   const { data: timeline, isLoading, error } = useQuery({
-    queryKey: ['timeline', id],
-    queryFn: () => fetchTimeline(id),
+    queryKey: ['timeline', id, source],
+    queryFn: () => fetchTimeline(id, source),
     initialData: initialTimeline ?? undefined,
+    initialDataUpdatedAt: initialTimeline ? Date.now() : undefined,
   })
 
   const displayError = error ? (error as Error).message : serverError
@@ -95,6 +99,7 @@ export default function TimelinePage({ id, timeline: initialTimeline, error: ser
   }
 
   const { root, entries } = timeline
+  const externalLabel = source === 'comics' ? 'Metron' : 'MyAnimeList'
 
   return (
     <Layout>
@@ -196,12 +201,12 @@ export default function TimelinePage({ id, timeline: initialTimeline, error: ser
                 )}
 
                 <div className="mt-3 flex gap-3 text-sm">
-                  <Link href={`/series/${entry.id}`} className="underline">
+                  <Link href={`/series/${entry.id}?source=${source}`} className="underline">
                     Voir la chronologie associee
                   </Link>
                   {entry.url && (
                     <a href={entry.url} target="_blank" rel="noreferrer" className="underline">
-                      MyAnimeList ↗
+                      {externalLabel} ↗
                     </a>
                   )}
                 </div>

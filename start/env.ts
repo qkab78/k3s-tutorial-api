@@ -31,4 +31,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   JIKAN_API_BASE_URL: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Variables for the Metron comic book API
+  |----------------------------------------------------------
+  */
+  METRON_USERNAME: Env.schema.string.optional(),
+  METRON_PASSWORD: Env.schema.string.optional(),
 })

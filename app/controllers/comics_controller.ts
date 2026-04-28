@@ -1,56 +1,70 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import JikanService from '#services/jikan_service'
+import MetronService from '#services/metron_service'
+
+type Source = 'manga' | 'comics'
+
+const jikanService = new JikanService()
+let metronService: MetronService | null = null
+
+function getMetronService(): MetronService {
+  if (!metronService) {
+    metronService = new MetronService()
+  }
+  return metronService
+}
 
 export default class ComicsController {
-  /**
-   * Render the search results page for a given query.
-   *
-   * Accepts `?q=<title>` and renders the `search` Inertia page with the list
-   * of matching seriess coming from the Jikan API.
-   */
+  private resolveSource(request: HttpContext['request']): Source {
+    const raw = (request.input('source') ?? 'manga').toString()
+    return raw === 'comics' ? 'comics' : 'manga'
+  }
+
+  private getService(source: Source): JikanService | MetronService {
+    return source === 'comics' ? getMetronService() : jikanService
+  }
+
   async search({ request, inertia }: HttpContext) {
     const query = (request.input('q') ?? '').toString().trim()
+    const source = this.resolveSource(request)
+
     if (!query) {
-      return inertia.render('search', { query, results: [], error: null })
+      return inertia.render('search', { query, source, results: [], error: null })
     }
 
-    const service = new JikanService()
+    const service = this.getService(source)
     try {
       const results = await service.search(query)
-      return inertia.render('search', { query, results, error: null })
+      return inertia.render('search', { query, source, results, error: null })
     } catch (error) {
-      return inertia.render('search', { query, results: [], error: (error as Error).message })
+      return inertia.render('search', { query, source, results: [], error: (error as Error).message })
     }
   }
 
-  /**
-   * Render the chronology of a specific series, identified by its MyAnimeList id.
-   */
-  async show({ params, inertia, response }: HttpContext) {
+  async show({ params, request, inertia, response }: HttpContext) {
     const id = Number.parseInt(params.id, 10)
     if (!Number.isFinite(id) || id <= 0) {
       return response.badRequest({ error: 'Invalid series id' })
     }
 
-    const service = new JikanService()
+    const source = this.resolveSource(request)
+    const service = this.getService(source)
     try {
       const timeline = await service.getTimeline(id)
-      return inertia.render('timeline', { id, timeline, error: null })
+      return inertia.render('timeline', { id, source, timeline, error: null })
     } catch (error) {
-      return inertia.render('timeline', { id, timeline: null, error: (error as Error).message })
+      return inertia.render('timeline', { id, source, timeline: null, error: (error as Error).message })
     }
   }
 
-  /**
-   * JSON endpoint used by the home page autocomplete.
-   */
   async suggest({ request, response }: HttpContext) {
     const query = (request.input('q') ?? '').toString().trim()
     if (!query) {
       return response.json({ results: [] })
     }
 
-    const service = new JikanService()
+    const source = this.resolveSource(request)
+    const service = this.getService(source)
     try {
       const results = await service.search(query, 6)
       return response.json({ results })
@@ -59,16 +73,14 @@ export default class ComicsController {
     }
   }
 
-  /**
-   * JSON endpoint for search results.
-   */
   async apiSearch({ request, response }: HttpContext) {
     const query = (request.input('q') ?? '').toString().trim()
     if (!query) {
       return response.json({ results: [] })
     }
 
-    const service = new JikanService()
+    const source = this.resolveSource(request)
+    const service = this.getService(source)
     try {
       const results = await service.search(query)
       return response.json({ results })
@@ -77,16 +89,14 @@ export default class ComicsController {
     }
   }
 
-  /**
-   * JSON endpoint for timeline data.
-   */
-  async apiTimeline({ params, response }: HttpContext) {
+  async apiTimeline({ params, request, response }: HttpContext) {
     const id = Number.parseInt(params.id, 10)
     if (!Number.isFinite(id) || id <= 0) {
       return response.badRequest({ error: 'Invalid series id' })
     }
 
-    const service = new JikanService()
+    const source = this.resolveSource(request)
+    const service = this.getService(source)
     try {
       const timeline = await service.getTimeline(id)
       return response.json({ timeline })

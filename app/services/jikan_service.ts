@@ -80,6 +80,12 @@ interface EligibleRelation {
 }
 
 const DEFAULT_BASE_URL = 'https://api.jikan.moe/v4'
+const CACHE_TTL_MS = 5 * 60 * 1000
+
+interface CacheEntry<T> {
+  data: T
+  expiresAt: number
+}
 
 /**
  * Thin wrapper around the public Jikan API (https://docs.api.jikan.moe).
@@ -88,6 +94,7 @@ const DEFAULT_BASE_URL = 'https://api.jikan.moe/v4'
  */
 export default class JikanService {
   private readonly baseUrl: string
+  private readonly cache = new Map<string, CacheEntry<unknown>>()
 
   constructor(baseUrl?: string) {
     this.baseUrl = (baseUrl ?? env.get('JIKAN_API_BASE_URL') ?? DEFAULT_BASE_URL).replace(/\/$/, '')
@@ -259,12 +266,20 @@ export default class JikanService {
   }
 
   private async fetchJson<T>(url: URL): Promise<T> {
+    const cacheKey = url.toString()
+    const cached = this.cache.get(cacheKey)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data as T
+    }
+
     const response = await fetch(url, {
       headers: { Accept: 'application/json' },
     })
     if (!response.ok) {
       throw new Error(`Jikan request failed (${response.status} ${response.statusText})`)
     }
-    return (await response.json()) as T
+    const data = (await response.json()) as T
+    this.cache.set(cacheKey, { data, expiresAt: Date.now() + CACHE_TTL_MS })
+    return data
   }
 }

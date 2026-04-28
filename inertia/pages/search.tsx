@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Layout from '../components/layout'
 
+type Source = 'manga' | 'comics'
+
 interface SearchResult {
   id: number
   title: string
@@ -15,24 +17,26 @@ interface SearchResult {
 
 interface Props {
   query: string
+  source: Source
   results: SearchResult[]
   error: string | null
 }
 
-async function fetchSearch(query: string): Promise<SearchResult[]> {
-  const res = await fetch(`/api/series/search?q=${encodeURIComponent(query)}`)
+async function fetchSearch(query: string, source: Source): Promise<SearchResult[]> {
+  const res = await fetch(`/api/series/search?q=${encodeURIComponent(query)}&source=${source}`)
   if (!res.ok) throw new Error('Erreur lors de la recherche')
   const data = await res.json()
   return data.results
 }
 
-export default function SearchPage({ query, results: initialResults, error: serverError }: Props) {
+export default function SearchPage({ query, source, results: initialResults, error: serverError }: Props) {
   const [value, setValue] = useState(query)
 
   const { data: results = [], isLoading, error } = useQuery({
-    queryKey: ['search', query],
-    queryFn: () => fetchSearch(query),
+    queryKey: ['search', query, source],
+    queryFn: () => fetchSearch(query, source),
     initialData: initialResults.length > 0 ? initialResults : undefined,
+    initialDataUpdatedAt: initialResults.length > 0 ? Date.now() : undefined,
     enabled: !!query,
   })
 
@@ -40,7 +44,7 @@ export default function SearchPage({ query, results: initialResults, error: serv
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    router.get('/search', { q: value.trim() })
+    router.get('/search', { q: value.trim(), source })
   }
 
   return (
@@ -89,7 +93,7 @@ export default function SearchPage({ query, results: initialResults, error: serv
         {results.map((entry) => (
           <li key={entry.id}>
             <Link
-              href={`/series/${entry.id}`}
+              href={`/series/${entry.id}?source=${source}`}
               className="card flex gap-4 transition hover:border-violet-500/60 hover:bg-slate-900"
             >
               {entry.image ? (
