@@ -10,7 +10,7 @@ export interface SearchResult {
   status: string | null
 }
 
-export interface RelatedWork {
+export interface RelatedSeries {
   id: number
   title: string
   relation: string
@@ -33,7 +33,7 @@ export interface TimelineEntry {
   relations: { type: 'main' | 'related'; relation: string }[]
 }
 
-export interface WorkTimeline {
+export interface SeriesTimeline {
   root: SearchResult
   entries: TimelineEntry[]
 }
@@ -107,38 +107,46 @@ export default class JikanService {
   }
 
   /**
-   * Build a chronological timeline for a given work id by following its
+   * Build a chronological timeline for a given series id by following its
    * MyAnimeList relations (prequels, sequels, side stories, ...) and sorting
    * the resulting nodes by their first publication date.
    */
-  async getTimeline(id: number): Promise<WorkTimeline> {
+  async getTimeline(id: number): Promise<SeriesTimeline> {
     const root = await this.getById(id)
     const visited = new Map<number, JikanManga>()
     visited.set(root.mal_id, root)
 
-    const queue: { id: number; relation: string }[] = []
+    let queue: { id: number; relation: string }[] = []
     for (const rel of this.eligibleRelations(root)) {
       queue.push({ id: rel.entry.mal_id, relation: rel.relation })
     }
 
     const fetched: { manga: JikanManga; relation: string }[] = []
+    const BATCH_SIZE = 3
 
     while (queue.length > 0) {
-      const next = queue.shift()!
-      if (visited.has(next.id)) continue
+      const batch = queue.splice(0, BATCH_SIZE).filter((item) => !visited.has(item.id))
+      if (batch.length === 0) continue
 
-      try {
-        const detailed = await this.getById(next.id)
-        visited.set(detailed.mal_id, detailed)
-        fetched.push({ manga: detailed, relation: next.relation })
+      const results = await Promise.allSettled(
+        batch.map(async (item) => {
+          const detailed = await this.getById(item.id)
+          return { manga: detailed, relation: item.relation }
+        })
+      )
 
-        for (const rel of this.eligibleRelations(detailed)) {
+      for (const result of results) {
+        if (result.status !== 'fulfilled') continue
+        const { manga, relation } = result.value
+        if (visited.has(manga.mal_id)) continue
+        visited.set(manga.mal_id, manga)
+        fetched.push({ manga, relation })
+
+        for (const rel of this.eligibleRelations(manga)) {
           if (!visited.has(rel.entry.mal_id)) {
             queue.push({ id: rel.entry.mal_id, relation: rel.relation })
           }
         }
-      } catch {
-        /* swallow individual lookup errors so the timeline still renders */
       }
     }
 

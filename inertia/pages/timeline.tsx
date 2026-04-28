@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react'
+import { useQuery } from '@tanstack/react-query'
 import Layout from '../components/layout'
 
 interface TimelineEntry {
@@ -17,7 +18,7 @@ interface TimelineEntry {
   relations: { type: 'main' | 'related'; relation: string }[]
 }
 
-interface RootWork {
+interface RootSeries {
   id: number
   title: string
   type: string
@@ -27,9 +28,20 @@ interface RootWork {
   status: string | null
 }
 
+interface SeriesTimeline {
+  root: RootSeries
+  entries: TimelineEntry[]
+}
+
 interface Props {
-  timeline: { root: RootWork; entries: TimelineEntry[] } | null
-  error: string | null
+  id: number
+}
+
+async function fetchTimeline(id: number): Promise<SeriesTimeline> {
+  const res = await fetch(`/api/series/${id}/timeline`)
+  if (!res.ok) throw new Error('Impossible de charger la chronologie.')
+  const data = await res.json()
+  return data.timeline
 }
 
 function formatDate(value: string | null): string | null {
@@ -42,16 +54,36 @@ function formatDate(value: string | null): string | null {
   })
 }
 
-export default function TimelinePage({ timeline, error }: Props) {
+export default function TimelinePage({ id }: Props) {
+  const { data: timeline, isLoading, error } = useQuery({
+    queryKey: ['timeline', id],
+    queryFn: () => fetchTimeline(id),
+  })
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <Head title="Chargement..." />
+        <Link href="/" className="text-sm">
+          ← Nouvelle recherche
+        </Link>
+        <div className="mt-8 flex items-center gap-3 text-slate-400">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
+          Construction de la chronologie...
+        </div>
+      </Layout>
+    )
+  }
+
   if (error || !timeline) {
     return (
       <Layout>
         <Head title="Chronologie indisponible" />
         <Link href="/" className="text-sm">
-          ← Retour à la recherche
+          ← Retour a la recherche
         </Link>
         <div className="card mt-4 border-red-500/50 bg-red-500/10 text-red-200">
-          {error ?? 'Impossible de charger la chronologie.'}
+          {(error as Error)?.message ?? 'Impossible de charger la chronologie.'}
         </div>
       </Layout>
     )
@@ -94,7 +126,7 @@ export default function TimelinePage({ timeline, error }: Props) {
 
       <section className="mt-10">
         <h2 className="mb-4 text-lg font-semibold text-white">
-          Chronologie ({entries.length} entrée{entries.length > 1 ? 's' : ''})
+          Chronologie ({entries.length} entree{entries.length > 1 ? 's' : ''})
         </h2>
 
         <ol className="relative space-y-6 pl-12">
@@ -159,8 +191,8 @@ export default function TimelinePage({ timeline, error }: Props) {
                 )}
 
                 <div className="mt-3 flex gap-3 text-sm">
-                  <Link href={`/works/${entry.id}`} className="underline">
-                    Voir la chronologie associée
+                  <Link href={`/series/${entry.id}`} className="underline">
+                    Voir la chronologie associee
                   </Link>
                   {entry.url && (
                     <a href={entry.url} target="_blank" rel="noreferrer" className="underline">
