@@ -73,35 +73,4 @@ export default class ComicsController {
     }
   }
 
-  async apiSearch({ request, response }: HttpContext) {
-    const query = (request.input('q') ?? '').toString().trim()
-    if (!query) {
-      return response.json({ results: [] })
-    }
-
-    const source = this.resolveSource(request)
-    const service = this.getService(source)
-    try {
-      const results = await service.search(query)
-      return response.json({ results })
-    } catch (error) {
-      return response.status(502).json({ error: (error as Error).message })
-    }
-  }
-
-  async apiTimeline({ params, request, response }: HttpContext) {
-    const id = Number.parseInt(params.id, 10)
-    if (!Number.isFinite(id) || id <= 0) {
-      return response.badRequest({ error: 'Invalid series id' })
-    }
-
-    const source = this.resolveSource(request)
-    const service = this.getService(source)
-    try {
-      const timeline = await service.getTimeline(id)
-      return response.json({ timeline })
-    } catch (error) {
-      return response.status(502).json({ error: (error as Error).message })
-    }
-  }
 }

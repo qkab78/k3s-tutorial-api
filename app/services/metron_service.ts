@@ -54,6 +54,17 @@ interface MetronSeriesDetail {
   modified: string
 }
 
+interface MetronIssueListItem {
+  id: number
+  number: string
+  issue_name: string
+  cover_date: string
+  store_date: string | null
+  image: string | null
+  cover_hash: string
+  modified: string
+}
+
 // --- Rate limit state ---
 
 interface RateLimitState {
@@ -99,11 +110,22 @@ export default class MetronService {
       `/series/?name=${encodeURIComponent(trimmed)}`
     )
 
-    return data.results.slice(0, limit).map((s) => this.listItemToSearchResult(s))
+    return data.results.slice(0, limit).map((s) => this.listItemToSearchResult(s, null))
   }
 
   async getSeriesById(id: number): Promise<MetronSeriesDetail> {
     return this.fetchJson<MetronSeriesDetail>(`/series/${id}/`)
+  }
+
+  private async getSeriesCover(seriesId: number): Promise<string | null> {
+    try {
+      const data = await this.fetchJson<MetronPaginatedResponse<MetronIssueListItem>>(
+        `/issue/?series_id=${seriesId}&ordering=cover_date`
+      )
+      return data.results[0]?.image ?? null
+    } catch {
+      return null
+    }
   }
 
   async getTimeline(id: number): Promise<SeriesTimeline> {
@@ -140,27 +162,41 @@ export default class MetronService {
       }
     }
 
+    const allSeries = [root, ...fetched]
+    const covers = await Promise.allSettled(
+      allSeries.map((s) => this.getSeriesCover(s.id))
+    )
+    const coverMap = new Map<number, string | null>()
+    allSeries.forEach((s, i) => {
+      const result = covers[i]
+      coverMap.set(s.id, result.status === 'fulfilled' ? result.value : null)
+    })
+
     const entries: TimelineEntry[] = [
-      this.toTimelineEntry(root, [{ type: 'main', relation: 'Serie principale' }]),
+      this.toTimelineEntry(root, [{ type: 'main', relation: 'Serie principale' }], coverMap.get(root.id) ?? null),
       ...fetched.map((series) =>
-        this.toTimelineEntry(series, [{ type: 'related', relation: 'Serie associee' }])
+        this.toTimelineEntry(series, [{ type: 'related', relation: 'Serie associee' }], coverMap.get(series.id) ?? null)
       ),
     ]
 
     entries.sort((a, b) => this.compareTimelineEntries(a, b))
 
+    const rootCover = coverMap.get(root.id) ?? null
+    const rootResult = this.toSearchResult(root)
+    rootResult.image = rootCover
+
     return {
-      root: this.toSearchResult(root),
+      root: rootResult,
       entries,
     }
   }
 
-  private listItemToSearchResult(series: MetronSeriesListItem): SearchResult {
+  private listItemToSearchResult(series: MetronSeriesListItem, image: string | null): SearchResult {
     return {
       id: series.id,
       title: series.series,
       type: 'Comic',
-      image: null,
+      image,
       year: series.year_began,
       synopsis: null,
       status: null,
@@ -181,7 +217,8 @@ export default class MetronService {
 
   private toTimelineEntry(
     series: MetronSeriesDetail,
-    relations: { type: 'main' | 'related'; relation: string }[]
+    relations: { type: 'main' | 'related'; relation: string }[],
+    image: string | null
   ): TimelineEntry {
     return {
       id: series.id,
@@ -193,7 +230,7 @@ export default class MetronService {
       startDate: `${series.year_began}-01-01`,
       endDate: series.year_end ? `${series.year_end}-01-01` : null,
       year: series.year_began,
-      image: null,
+      image,
       synopsis: series.desc || null,
       url: series.resource_url,
       relations,

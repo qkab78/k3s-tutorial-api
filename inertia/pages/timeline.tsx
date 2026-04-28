@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react'
-import { useQuery } from '@tanstack/react-query'
 import Layout from '../components/layout'
 
 type Source = 'manga' | 'comics'
@@ -36,17 +35,9 @@ interface SeriesTimeline {
 }
 
 interface Props {
-  id: number
   source: Source
   timeline: SeriesTimeline | null
   error: string | null
-}
-
-async function fetchTimeline(id: number, source: Source): Promise<SeriesTimeline> {
-  const res = await fetch(`/api/series/${id}/timeline?source=${source}`)
-  if (!res.ok) throw new Error('Impossible de charger la chronologie.')
-  const data = await res.json()
-  return data.timeline
 }
 
 function formatDate(value: string | null): string | null {
@@ -59,32 +50,8 @@ function formatDate(value: string | null): string | null {
   })
 }
 
-export default function TimelinePage({ id, source, timeline: initialTimeline, error: serverError }: Props) {
-  const { data: timeline, isLoading, error } = useQuery({
-    queryKey: ['timeline', id, source],
-    queryFn: () => fetchTimeline(id, source),
-    initialData: initialTimeline ?? undefined,
-    initialDataUpdatedAt: initialTimeline ? Date.now() : undefined,
-  })
-
-  const displayError = error ? (error as Error).message : serverError
-
-  if (isLoading) {
-    return (
-      <Layout>
-        <Head title="Chargement..." />
-        <Link href="/" className="text-sm">
-          ← Nouvelle recherche
-        </Link>
-        <div className="mt-8 flex items-center gap-3 text-slate-400">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
-          Construction de la chronologie...
-        </div>
-      </Layout>
-    )
-  }
-
-  if (displayError || !timeline) {
+export default function TimelinePage({ source, timeline, error }: Props) {
+  if (error || !timeline) {
     return (
       <Layout>
         <Head title="Chronologie indisponible" />
@@ -92,7 +59,7 @@ export default function TimelinePage({ id, source, timeline: initialTimeline, er
           ← Retour a la recherche
         </Link>
         <div className="card mt-4 border-red-500/50 bg-red-500/10 text-red-200">
-          {displayError ?? 'Impossible de charger la chronologie.'}
+          {error ?? 'Impossible de charger la chronologie.'}
         </div>
       </Layout>
     )

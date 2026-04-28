@@ -80,7 +80,7 @@ interface EligibleRelation {
 }
 
 const DEFAULT_BASE_URL = 'https://api.jikan.moe/v4'
-const CACHE_TTL_MS = 5 * 60 * 1000
+const CACHE_TTL_MS = 30 * 60 * 1000
 
 interface CacheEntry<T> {
   data: T
