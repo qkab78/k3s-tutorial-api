@@ -8,7 +8,8 @@
       name="description"
       content="Recherchez un comics ou un manga et visualisez la chronologie de ses tomes et séries."
     />
-    @vite(['inertia/app/app.tsx', `inertia/pages/${page.component}.tsx`])
+    @viteReactRefresh()
+    @vite(['inertia/app/app.tsx'])
     @inertiaHead()
   </head>
   <body>

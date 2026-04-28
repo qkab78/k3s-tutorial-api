@@ -90,7 +90,14 @@ export default class JikanService {
     url.searchParams.set('sort', 'asc')
 
     const data = await this.fetchJson<{ data: JikanManga[] }>(url)
-    return data.data.map((entry) => this.toSearchResult(entry))
+    const seen = new Set<number>()
+    return data.data
+      .filter((entry) => {
+        if (seen.has(entry.mal_id)) return false
+        seen.add(entry.mal_id)
+        return true
+      })
+      .map((entry) => this.toSearchResult(entry))
   }
 
   async getById(id: number): Promise<JikanManga> {
