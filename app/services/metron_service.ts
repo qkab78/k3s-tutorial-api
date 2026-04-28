@@ -110,7 +110,15 @@ export default class MetronService {
       `/series/?name=${encodeURIComponent(trimmed)}`
     )
 
-    return data.results.slice(0, limit).map((s) => this.listItemToSearchResult(s, null))
+    const items = data.results.slice(0, limit)
+    const covers = await Promise.allSettled(
+      items.map((s) => this.getSeriesCover(s.id))
+    )
+    return items.map((s, i) => {
+      const result = covers[i]
+      const cover = result.status === 'fulfilled' ? result.value : null
+      return this.listItemToSearchResult(s, cover)
+    })
   }
 
   async getSeriesById(id: number): Promise<MetronSeriesDetail> {

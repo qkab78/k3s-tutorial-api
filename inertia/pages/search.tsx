@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react'
-import { useState, useRef, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import Layout from '../components/layout'
 
 type Source = 'manga' | 'comics'
@@ -23,19 +23,10 @@ interface Props {
 
 export default function SearchPage({ query, source, results, error }: Props) {
   const [value, setValue] = useState(query)
-  const warmed = useRef(new Set<number>())
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     router.get('/search', { q: value.trim(), source })
-  }
-
-  function warmCache(id: number) {
-    if (warmed.current.has(id)) return
-    warmed.current.add(id)
-    fetch(`/series/${id}?source=${source}`, {
-      headers: { 'X-Inertia': 'true', 'X-Inertia-Version': '' },
-    }).catch(() => {})
   }
 
   return (
@@ -78,7 +69,8 @@ export default function SearchPage({ query, source, results, error }: Props) {
           <li key={entry.id}>
             <Link
               href={`/series/${entry.id}?source=${source}`}
-              onMouseEnter={() => warmCache(entry.id)}
+              prefetch
+              cacheFor="30m"
               className="card flex gap-4 transition hover:border-violet-500/60 hover:bg-slate-900"
             >
               {entry.image ? (

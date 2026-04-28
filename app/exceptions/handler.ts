@@ -16,9 +16,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
 
   protected statusPages = {
     '404': (error: unknown, { inertia }: HttpContext) =>
-      inertia.render('errors/not_found', { error }),
+      inertia.render('errors/not_found', { error } as Record<string, unknown>),
     '500..599': (error: unknown, { inertia }: HttpContext) =>
-      inertia.render('errors/server_error', { error }),
+      inertia.render('errors/server_error', { error } as Record<string, unknown>),
   }
 
   /**

@@ -38,6 +38,7 @@ export default defineConfig({
     () => import('@adonisjs/static/static_provider'),
     () => import('@adonisjs/session/session_provider'),
     () => import('@adonisjs/inertia/inertia_provider'),
+    () => import('@adonisjs/cache/cache_provider'),
   ],
 
   /*
@@ -98,8 +99,7 @@ export default defineConfig({
     },
   ],
 
-  assetsBundler: false,
   hooks: {
-    onBuildStarting: [() => import('@adonisjs/vite/build_hook')],
+    buildStarting: [() => import('@adonisjs/vite/build_hook')],
   },
 })

@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import cache from '@adonisjs/cache/services/main'
 import JikanService from '#services/jikan_service'
 import MetronService from '#services/metron_service'
 
@@ -32,9 +33,12 @@ export default class ComicsController {
       return inertia.render('search', { query, source, results: [], error: null })
     }
 
-    const service = this.getService(source)
     try {
-      const results = await service.search(query)
+      const results = await cache.getOrSet({
+        key: `search:${source}:${query}`,
+        factory: () => this.getService(source).search(query),
+        ttl: '30m',
+      })
       return inertia.render('search', { query, source, results, error: null })
     } catch (error) {
       return inertia.render('search', { query, source, results: [], error: (error as Error).message })
@@ -48,9 +52,12 @@ export default class ComicsController {
     }
 
     const source = this.resolveSource(request)
-    const service = this.getService(source)
     try {
-      const timeline = await service.getTimeline(id)
+      const timeline = await cache.getOrSet({
+        key: `timeline:${source}:${id}`,
+        factory: () => this.getService(source).getTimeline(id),
+        ttl: '30m',
+      })
       return inertia.render('timeline', { id, source, timeline, error: null })
     } catch (error) {
       return inertia.render('timeline', { id, source, timeline: null, error: (error as Error).message })
@@ -64,13 +71,15 @@ export default class ComicsController {
     }
 
     const source = this.resolveSource(request)
-    const service = this.getService(source)
     try {
-      const results = await service.search(query, 6)
+      const results = await cache.getOrSet({
+        key: `suggest:${source}:${query}`,
+        factory: () => this.getService(source).search(query, 6),
+        ttl: '30m',
+      })
       return response.json({ results })
     } catch (error) {
       return response.status(502).json({ error: (error as Error).message })
     }
   }
-
 }

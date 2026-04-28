@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
-import { getDirname } from '@adonisjs/core/helpers'
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import inertia from '@adonisjs/inertia/client'
+import inertia from '@adonisjs/inertia/vite'
 import adonisjs from '@adonisjs/vite/client'
 
 export default defineConfig({
@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '~/': `${getDirname(import.meta.url)}/inertia/`,
+      '~/': `${fileURLToPath(new URL('./inertia/', import.meta.url))}`,
     },
   },
 })
